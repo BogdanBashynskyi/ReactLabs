@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useFetcher } from 'react-router'
+import { useFetcher, useLoaderData, useRevalidator } from 'react-router'
 
 // Хуки даних вкладки React Router (§4.9). Дані сторінці вже завантажив
 // loader її маршруту (loaders.js), тож хук не надсилає запитів: він читає
@@ -11,53 +11,48 @@ import { useFetcher } from 'react-router'
 // повідомленням. Поле book хука useBooking уже написано (useBookingAction
 // нижче).
 
-function notWritten() {
+function useLoaderField(fieldName) {
+  const loaderData = useLoaderData()
+  const revalidator = useRevalidator()
+  const field = loaderData?.[fieldName]
+
   return {
-    data: undefined,
-    isPending: false,
-    isError: true,
-    error: new Error('Вкладку React Router ще не написано (§4.9)'),
-    refetch: () => {},
+    data: field?.data,
+    isPending: !field,
+    isError: Boolean(field?.error),
+    error: field?.error ?? null,
+    refetch() {
+      revalidator.revalidate()
+    },
   }
 }
 
 export function useMovies() {
-  return notWritten()
+  return useLoaderField('movies')
 }
 
 export function useMovie() {
-  return notWritten()
+  return useLoaderField('movie')
 }
 
 export function useMovieSessions() {
-  return notWritten()
+  return useLoaderField('sessions')
 }
 
 export function useDaySessions() {
-  return notWritten()
+  return useLoaderField('sessions')
 }
 
 export function useTickets() {
-  return notWritten()
+  return useLoaderField('tickets')
 }
 
 export function useBooking() {
-  const session = notWritten()
+  const session = useLoaderField('session')
   const book = useBookingAction()
   return { session, book }
 }
 
-// Бронювання через action маршруту, на якому відкрита сторінка. fetcher
-// (useFetcher) надсилає обрані місця в action і не переходить на іншу
-// сторінку. fetcher.state — 'submitting', поки action працює, 'loading',
-// поки роутер після action знову запускає loader-и сторінки, і 'idle',
-// коли все завершилося. fetcher.data — те, що повернув action: { data } чи
-// { error }, як settle з loaders.js. Коли fetcher повертається в 'idle',
-// хук викликає onSuccess чи onError, передані в book.mutate(seats,
-// { onSuccess, onError }). Як і колбеки mutate з useMutation (§4.7), вони
-// не викликаються, якщо сторінку демонтовано до кінця бронювання,
-// наприклад коли під час «Бронюємо…» обрали іншу вкладку: саме бронювання
-// при цьому завершується.
 function useBookingAction() {
   const fetcher = useFetcher()
   const callbacks = useRef(null)

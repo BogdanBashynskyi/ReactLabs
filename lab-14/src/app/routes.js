@@ -1,33 +1,58 @@
+import RootLayout from './RootLayout.jsx'
+import { guestOnly, requireUser } from './authMiddleware.js'
 import AccountLayout from '../routes/account/AccountLayout.jsx'
 import ProfilePage from '../routes/account/ProfilePage.jsx'
 import LoginPage from '../routes/login/LoginPage.jsx'
 import MoviePage from '../routes/movie/MoviePage.jsx'
 import MoviesPage from '../routes/movies/MoviesPage.jsx'
 import SchedulePage from '../routes/schedule/SchedulePage.jsx'
+import ErrorPage from '../shared/components/ErrorPage.jsx'
 import HydrateFallback from '../shared/components/HydrateFallback.jsx'
 import NotFoundPage from '../shared/components/NotFoundPage.jsx'
-import { guestOnly, requireUser } from './authMiddleware.js'
-import RootLayout from './RootLayout.jsx'
+import {
+  bookingAction,
+  bookingLoader,
+  inLoaderTab,
+  movieLoader,
+  moviesLoader,
+  scheduleLoader,
+  ticketsLoader,
+} from '../shared/api/loaders.js'
 
-// Маршрути сайту: масив об'єктів маршрутів React Router, з якого
-// App.jsx створює роутер. Сторінки — компоненти в `Component`, тож цей
-// файл обходиться без JSX.
 export const routes = [
   {
     path: '/',
     Component: RootLayout,
     HydrateFallback,
+    ErrorBoundary: ErrorPage,
     children: [
-      { index: true, Component: MoviesPage },
-      { path: 'movies/:movieId', Component: MoviePage },
-      { path: 'schedule', Component: SchedulePage },
-      { path: 'login', middleware: [guestOnly], Component: LoginPage },
       {
-        // Маршрут без path: лише middleware для всіх дочірніх сторінок.
+        index: true,
+        Component: MoviesPage,
+        loader: inLoaderTab(moviesLoader),
+      },
+      {
+        path: 'movies/:movieId',
+        Component: MoviePage,
+        loader: inLoaderTab(movieLoader),
+      },
+      {
+        path: 'schedule',
+        Component: SchedulePage,
+        loader: inLoaderTab(scheduleLoader),
+      },
+      {
+        path: 'login',
+        middleware: [guestOnly],
+        Component: LoginPage,
+      },
+      {
         middleware: [requireUser],
         children: [
           {
             path: 'booking/:sessionId',
+            loader: inLoaderTab(bookingLoader),
+            action: bookingAction,
             lazy: {
               Component: async () =>
                 (await import('../routes/booking/BookingPage.jsx')).default,
@@ -40,6 +65,7 @@ export const routes = [
               { index: true, Component: ProfilePage },
               {
                 path: 'tickets',
+                loader: inLoaderTab(ticketsLoader),
                 lazy: {
                   Component: async () =>
                     (await import('../routes/account/TicketsPage.jsx')).default,
