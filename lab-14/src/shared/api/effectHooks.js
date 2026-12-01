@@ -1,36 +1,42 @@
 import { useEffect, useState } from 'react'
-import { getToken } from '../auth/session.js'
+import { useClient } from './client.js'
 import { HttpError } from './HttpError.js'
 
-// Хуки даних вкладок fetch і Axios: запит в ефекті, стан — у компоненті. Що
-// повертає кожен хук, описано в useApi.js.
-//
-// Стартовий проєкт: обидві вкладки поки працюють через ці хуки з fetch
-// просто в ефекті, без API-клієнта. Вони не скасовують запиту, не
-// відкидають відповіді, яка прийшла запізно, не помічають, що сервер
-// недоступний, а «Спробувати ще» нічого не робить. У §4.4 ви переписуєте
-// useRequest і useBooking на клієнт вкладки (useClient() з client.js).
 function useRequest(path) {
-  const [response, setResponse] = useState(null)
+  const client = useClient()
+  const [attempt, setAttempt] = useState(0)
+  const [result, setResult] = useState(null)
 
   useEffect(() => {
-    const token = getToken()
-    fetch(`/api${path}`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    }).then(async (answer) => {
-      setResponse({ status: answer.status, body: await answer.json() })
-    })
-  }, [path])
+    const controller = new AbortController()
+    const { signal } = controller
 
-  const failed = response !== null && response.status >= 400
+    client.get(path, { signal }).then(
+      (data) => {
+        if (!signal.aborted) {
+          setResult({ path, data, error: null })
+        }
+      },
+      (error) => {
+        if (!signal.aborted) {
+          setResult({ path, data: undefined, error })
+        }
+      },
+    )
+
+    return () => controller.abort()
+  }, [client, path, attempt])
+
+  const current = result?.path === path ? result : null
+
   return {
-    data: failed ? undefined : response?.body,
-    isPending: response === null,
-    isError: failed,
-    error: failed
-      ? new HttpError(response.status, response.body.message, response.body)
-      : null,
-    refetch: () => {},
+    data: current?.data,
+    isPending: current === null,
+    isError: Boolean(current?.error),
+    error: current?.error ?? null,
+    refetch() {
+      setAttempt((prev) => prev + 1)
+    },
   }
 }
 
@@ -43,35 +49,50 @@ export function useMovie(movieId) {
 }
 
 export function useMovieSessions(movieId) {
-  return useRequest(`/sessions?movieId=${movieId}`)
+  return useRequest(`/sessions?movieId=${encodeURIComponent(movieId)}`)
 }
 
 export function useDaySessions(day) {
-  return useRequest(`/sessions?day=${day}`)
+  return useRequest(`/sessions?day=${encodeURIComponent(day)}`)
 }
 
 export function useTickets() {
   return useRequest('/tickets')
 }
 
-// Бронювання стартового проєкту надсилає запит і викликає onSuccess, хоч би
-// що відповів сервер.
 export function useBooking(sessionId) {
+  const client = useClient()
   const session = useRequest(`/sessions/${sessionId}`)
+  const [isPending, setIsPending] = useState(false)
+  const [error, setError] = useState(null)
 
-  function mutate(seats, { onSuccess } = {}) {
-    fetch('/api/bookings', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${getToken()}`,
+  function mutate(seats, { onSuccess, onError } = {}) {
+    setIsPending(true)
+    setError(null)
+
+    client.post('/bookings', { sessionId, seats }).then(
+      (data) => {
+        setIsPending(false)
+        onSuccess?.(data)
       },
-      body: JSON.stringify({ sessionId, seats }),
-    }).then(() => onSuccess?.())
+      (err) => {
+        setIsPending(false)
+        setError(err)
+        if (err instanceof HttpError && err.status === 409) {
+          session.refetch()
+        }
+        onError?.(err)
+      },
+    )
   }
 
   return {
     session,
-    book: { mutate, isPending: false, isError: false, error: null },
+    book: {
+      mutate,
+      isPending,
+      isError: Boolean(error),
+      error,
+    },
   }
 }
