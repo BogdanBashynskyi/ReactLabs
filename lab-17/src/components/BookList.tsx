@@ -1,7 +1,18 @@
 import { BookCard } from './BookCard'
+import type { Book } from '../types'
+
+export type BookListProps = {
+  books: readonly Book[]
+  favorites: ReadonlySet<string>
+  onToggleFavorite: (id: string) => void
+}
 
 // Список карток. favorites — множина (Set) id книжок в обраному.
-export function BookList({ books, favorites, onToggleFavorite }) {
+export function BookList({
+  books,
+  favorites,
+  onToggleFavorite,
+}: BookListProps) {
   if (books.length === 0) {
     return <p>Нічого не знайдено</p>
   }

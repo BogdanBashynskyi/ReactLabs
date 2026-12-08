@@ -6,14 +6,19 @@ import './index.css'
 // Спершу запускається навчальний сервер (server/browser.ts): без нього на
 // запити до /api не було б кому відповісти. Потім <App /> рендериться в
 // елемент #root.
-async function start() {
+async function start(): Promise<void> {
   const { startServer } = await import('../server/browser')
   await startServer()
-  createRoot(document.getElementById('root')).render(
+  const root = document.getElementById('root')
+  if (!root) {
+    throw new Error('Не знайдено елемент root для монтування застосунку')
+  }
+
+  createRoot(root).render(
     <StrictMode>
       <App />
     </StrictMode>,
   )
 }
 
-start()
+void start()
