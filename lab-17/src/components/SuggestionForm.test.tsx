@@ -6,7 +6,7 @@ import { SuggestionForm } from './SuggestionForm'
 describe('SuggestionForm', () => {
   it('вимагає автора перед надсиланням пропозиції', async () => {
     const user = userEvent.setup()
-    const onSubmit = vi.fn()
+    const onSubmit = vi.fn(async () => {})
     render(<SuggestionForm onSubmit={onSubmit} />)
 
     await user.type(screen.getByRole('textbox', { name: 'Назва' }), 'Космос')
@@ -22,7 +22,7 @@ describe('SuggestionForm', () => {
 
   it('пов’язує повідомлення про помилку з відповідним полем', async () => {
     const user = userEvent.setup()
-    render(<SuggestionForm onSubmit={vi.fn()} />)
+    render(<SuggestionForm onSubmit={vi.fn(async () => {})} />)
 
     await user.click(screen.getByRole('button', { name: 'Запропонувати' }))
 

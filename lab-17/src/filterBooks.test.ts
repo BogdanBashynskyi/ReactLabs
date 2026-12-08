@@ -1,30 +1,31 @@
 import { describe, expect, it } from 'vitest'
 import { filterBooks } from './filterBooks'
+import type { Book } from './types'
 
-const books = [
+const books: Book[] = [
   {
-    id: 1,
+    id: 'shadows',
     title: 'Тіні забутих предків',
     author: 'Михайло Коцюбинський',
     year: 1911,
     genre: 'novel',
   },
   {
-    id: 2,
+    id: 'hobbit',
     title: 'Гаррі Поттер і філософський камінь',
     author: 'Джоан Ролінґ',
     year: 1997,
     genre: 'fantasy',
   },
   {
-    id: 3,
+    id: 'history',
     title: 'Історія України-Руси',
     author: 'Михайло Грушевський',
     year: 1898,
     genre: 'history',
   },
   {
-    id: 4,
+    id: 'cosmos',
     title: 'Космос',
     author: 'Карл Саган',
     year: 1980,
