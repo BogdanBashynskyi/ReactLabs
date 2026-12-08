@@ -53,6 +53,10 @@ describe('filterBooks', () => {
     expect(filterBooks(books, 'Михайло', 'history')).toEqual([books[2]])
   })
 
+  it('не повертає книжки жанру, які не відповідають пошуку', () => {
+    expect(filterBooks(books, 'Космос', 'history')).toEqual([])
+  })
+
   it('повертає всі книжки для порожнього пошуку й жанру «all»', () => {
     expect(filterBooks(books, '', 'all')).toEqual(books)
   })
